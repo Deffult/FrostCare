@@ -205,7 +205,7 @@ export function PatientDashboard() {
                 {data.instructions.map((instruction) => (
                   <li key={instruction.id}>
                     <Link to="/instructions" className="block rounded-lg px-2 py-1.5 text-sm text-ink-700 hover:bg-frost-100">
-                      {instruction.title}
+                      {lang === "ar" && instruction.title_ar ? instruction.title_ar : instruction.title}
                     </Link>
                   </li>
                 ))}

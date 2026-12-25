@@ -25,3 +25,9 @@ backend/.env
 video/
 dist-ssr/
 .DS_Store
+
+# Distribution artefacts
+*.zip
+
+# Rendered media
+*.mp4

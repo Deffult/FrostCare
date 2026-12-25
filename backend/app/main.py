@@ -29,6 +29,7 @@ from .routers import (
 logger = logging.getLogger("frostcare")
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+DOCS_ASSETS = Path(__file__).resolve().parent / "static" / "swagger"
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -73,7 +74,7 @@ app = FastAPI(
     ),
     version="1.0.0",
     lifespan=lifespan,
-    docs_url="/api/docs",
+    docs_url=None,
     openapi_url="/api/openapi.json",
     redoc_url=None,
 )
@@ -116,6 +117,40 @@ async def validation_handler(_request: Request, exc: RequestValidationError):
 
 for module in (auth, patients, symptoms, appointments, tasks, instructions, caregivers, clinicians, notifications, sync):
     app.include_router(module.router)
+
+
+if DOCS_ASSETS.exists():  # pragma: no cover - static assets shipped with the app
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/api/docs-assets", StaticFiles(directory=str(DOCS_ASSETS)), name="docs-assets")
+
+    @app.get("/api/docs", include_in_schema=False)
+    def api_docs():
+        """Swagger UI served from local assets with an external bootstrap script.
+
+        The app's CSP forbids inline scripts, so the bundle and its init file are
+        served from /api/docs-assets and loaded with plain script tags.
+        """
+        from fastapi.responses import HTMLResponse
+
+        return HTMLResponse(
+            """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FrostCare API</title>
+  <link rel="icon" href="/api/docs-assets/favicon-32x32.png" />
+  <link rel="stylesheet" href="/api/docs-assets/swagger-ui.css" />
+  <style>body { margin: 0; background: #fbfcfd; } .topbar { display: none; }</style>
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="/api/docs-assets/swagger-ui-bundle.js"></script>
+  <script src="/api/docs-assets/swagger-init.js"></script>
+</body>
+</html>"""
+        )
 
 
 @app.get("/api/health", tags=["system"])
